@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Belize Civic Nexus &mdash; Good Governance AR/VR Quest</title>
+<style>
+:root{
+  --belize-blue:#002b49;
+  --belize-blue-deep:#001a2e;
+  --crimson:#ce1126;
+  --gold:#ffd100;
+  --emerald:#008751;
+  --cyan:#00b4d8;
+  --glass: rgba(255,255,255,0.06);
+  --glass-border: rgba(0,180,216,0.35);
+  --text-soft:#dce9f2;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  font-family:'Segoe UI',Verdana,Arial,sans-serif;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(0,180,216,0.18), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(255,209,0,0.10), transparent 40%),
+    linear-gradient(160deg, var(--belize-blue-deep) 0%, var(--belize-blue) 55%, #013a5e 100%);
+  color:var(--text-soft);
+  min-height:100vh;
+  overflow-x:hidden;
+  position:relative;
+}
+#particle-canvas{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+}
+.app{
+  position:relative; z-index:2;
+  max-width:980px; margin:0 auto; padding:18px 16px 60px;
+}
+
+/* ===== HUD ===== */
+#hud{
+  position:sticky; top:0; z-index:20;
+  display:flex; align-items:center; justify-content:space-between;
+  gap:10px; flex-wrap:wrap;
+  background:linear-gradient(180deg, rgba(0,27,46,0.92), rgba(0,27,46,0.75));
+  backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--glass-border);
+  padding:10px 16px;
+  margin:-18px -16px 22px;
+}
+.hud-block{
+  display:flex; align-items:center; gap:8px;
+  background:var(--glass); border:1px solid var(--glass-border);
+  border-radius:10px; padding:6px 12px;
+  font-size:13px; letter-spacing:.3px;
+}
+.hud-block b{color:var(--gold); font-variant-numeric:tabular-nums;}
+.hud-title{
+  font-weight:800; letter-spacing:1px; color:var(--gold);
+  font-size:15px; text-shadow:0 0 12px rgba(255,209,0,0.4);
+}
+#gauge-wrap{ flex:1; min-width:140px; max-width:220px; }
+#gauge-bar-bg{
+  height:10px; border-radius:6px; background:rgba(255,255,255,0.12);
+  border:1px solid var(--glass-border); overflow:hidden;
+}
+#gauge-bar-fill{
+  height:100%; width:0%;
+  background:linear-gradient(90deg, var(--emerald), var(--cyan), var(--gold));
+  transition:width .5s ease;
+}
+.icon-btn{
+  cursor:pointer; border:1px solid var(--glass-border); background:var(--glass);
+  color:var(--text-soft); border-radius:8px; padding:6px 10px; font-size:13px;
+}
+.icon-btn:hover{ border-color:var(--gold); color:var(--gold); }
+
+/* ===== Panels / Cards ===== */
+.panel{
+  background:linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+  border:1px solid var(--glass-border);
+  border-radius:18px;
+  padding:26px 24px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.08);
+  margin-bottom:18px;
+  animation: floatIn .5s ease;
+}
+@keyframes floatIn{ from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:translateY(0);} }
+
+.eyebrow{
+  display:inline-block; font-size:11.5px; letter-spacing:1.6px; text-transform:uppercase;
+  color:var(--cyan); border:1px solid rgba(0,180,216,0.5); border-radius:20px;
+  padding:3px 12px; margin-bottom:10px; background:rgba(0,180,216,0.08);
+}
+h1.title{
+  font-size:clamp(24px,4vw,34px); margin:6px 0 8px; color:#fff;
+  text-shadow:0 0 18px rgba(0,180,216,0.35);
+}
+h2.subtitle{ font-size:18px; color:var(--gold); margin:0 0 14px; font-weight:700; }
+p.lede{ color:var(--text-soft); line-height:1.55; font-size:15px; }
+
+.btn{
+  display:inline-flex; align-items:center; gap:8px;
+  background:linear-gradient(135deg, var(--emerald), var(--cyan));
+  color:#00202f; font-weight:800; border:none; border-radius:12px;
+  padding:13px 24px; font-size:15px; cursor:pointer;
+  box-shadow:0 6px 18px rgba(0,180,216,0.35);
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+.btn:hover{ transform:translateY(-2px); box-shadow:0 10px 26px rgba(0,180,216,0.5); }
+.btn:active{ transform:translateY(0); }
+.btn.secondary{
+  background:transparent; border:1.5px solid var(--gold); color:var(--gold);
+  box-shadow:none;
+}
+.btn.crimson{ background:linear-gradient(135deg, var(--crimson), #8f0c1a); color:#fff; }
+.btn:disabled{ opacity:.45; cursor:not-allowed; transform:none; box-shadow:none; }
+
+input[type=text]{
+  width:100%; padding:13px 14px; border-radius:10px; font-size:16px;
+  border:1.5px solid var(--glass-border); background:rgba(255,255,255,0.05); color:#fff;
+  outline:none;
+}
+input[type=text]:focus{ border-color:var(--gold); }
+
+/* ===== Avatars ===== */
+.avatar-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin:16px 0; }
+.avatar-card{
+  border:1.5px solid var(--glass-border); border-radius:16px; padding:18px 14px; text-align:center;
+  cursor:pointer; background:var(--glass); transition:all .2s ease; position:relative;
+}
+.avatar-card:hover{ border-color:var(--gold); transform:translateY(-4px); }
+.avatar-card.selected{ border-color:var(--gold); box-shadow:0 0 0 2px var(--gold), 0 0 24px rgba(255,209,0,0.35); }
+.avatar-emoji{ font-size:46px; display:block; margin-bottom:8px; filter:drop-shadow(0 0 10px rgba(0,180,216,0.5)); }
+.avatar-name{ font-weight:800; color:#fff; font-size:15px; }
+.avatar-role{ font-size:12.5px; color:var(--cyan); margin-top:2px; }
+
+/* ===== Level nav dots ===== */
+.level-dots{ display:flex; gap:8px; justify-content:center; margin:6px 0 20px; }
+.level-dot{
+  width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  border:1.5px solid var(--glass-border); font-weight:800; font-size:13px; color:var(--text-soft);
+  background:var(--glass);
+}
+.level-dot.active{ border-color:var(--gold); color:var(--gold); box-shadow:0 0 14px rgba(255,209,0,0.4); }
+.level-dot.done{ border-color:var(--emerald); background:rgba(0,135,81,0.35); color:#fff; }
+
+/* ===== Scenario / matching chips (Level 1) ===== */
+.chip-row{ display:flex; flex-wrap:wrap; gap:10px; margin:14px 0; }
+.chip{
+  border:1.5px solid var(--glass-border); background:rgba(255,255,255,0.06);
+  padding:10px 14px; border-radius:12px; cursor:pointer; font-size:13.5px; line-height:1.35;
+  max-width:260px; transition:all .15s ease;
+}
+.chip.selected{ border-color:var(--gold); background:rgba(255,209,0,0.14); }
+.chip.placed{ opacity:.35; cursor:default; text-decoration:line-through; }
+.bin-row{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-top:8px; }
+.bin{
+  border:2px dashed var(--glass-border); border-radius:14px; padding:14px; min-height:120px;
+  background:rgba(255,255,255,0.03); cursor:pointer;
+}
+.bin h4{ margin:0 0 8px; color:var(--gold); font-size:14px; }
+.bin.flash{ border-color:var(--emerald); background:rgba(0,135,81,0.18); }
+.bin .placed-item{ font-size:12px; background:rgba(0,180,216,0.15); border-radius:8px; padding:4px 8px; margin:4px 0; }
+
+/* ===== Policy cards (Level 2) ===== */
+.gauge-row{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin:14px 0 20px; }
+.gauge{ background:var(--glass); border:1px solid var(--glass-border); border-radius:12px; padding:10px 12px; }
+.gauge .label{ display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px; }
+.gauge .bar-bg{ height:9px; border-radius:5px; background:rgba(255,255,255,0.1); overflow:hidden; }
+.gauge .bar-fill{ height:100%; transition:width .4s ease; }
+.policy-card{
+  border:1.5px solid var(--glass-border); border-radius:16px; padding:20px; background:var(--glass);
+  margin-bottom:16px;
+}
+.policy-options{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+@media (max-width:560px){ .policy-options{ grid-template-columns:1fr; } }
+.policy-opt{
+  border:1.5px solid var(--glass-border); border-radius:12px; padding:14px; cursor:pointer;
+  background:rgba(255,255,255,0.04); font-size:13.5px; line-height:1.4;
+}
+.policy-opt:hover{ border-color:var(--cyan); }
+
+/* ===== Watchdog (Level 3) ===== */
+.headline-card{
+  border:1.5px solid var(--glass-border); border-radius:14px; padding:16px 18px; margin-bottom:12px;
+  background:var(--glass);
+}
+.verdict-row{ display:flex; gap:10px; margin-top:10px; }
+.verdict-btn{
+  flex:1; padding:10px; border-radius:10px; border:1.5px solid var(--glass-border); cursor:pointer;
+  font-weight:700; font-size:13px; background:rgba(255,255,255,0.04);
+}
+.verdict-btn.real:hover{ border-color:var(--emerald); }
+.verdict-btn.fake:hover{ border-color:var(--crimson); }
+
+/* ===== Town hall (Level 4) ===== */
+.plank-list label{
+  display:flex; gap:10px; align-items:flex-start; border:1.5px solid var(--glass-border);
+  border-radius:12px; padding:12px 14px; margin-bottom:10px; cursor:pointer; background:var(--glass);
+  font-size:13.5px; line-height:1.4;
+}
+.plank-list input{ margin-top:3px; }
+.stakeholder-q{ border-left:3px solid var(--gold); padding-left:14px; margin:16px 0; }
+
+/* ===== Popups ===== */
+#overlay{
+  position:fixed; inset:0; background:rgba(0,10,20,0.72); backdrop-filter:blur(3px);
+  display:none; align-items:center; justify-content:center; z-index:100; padding:20px;
+}
+#overlay.show{ display:flex; }
+.popup{
+  max-width:440px; width:100%; border-radius:18px; padding:26px;
+  background:linear-gradient(160deg, #013a5e, #002238);
+  border:1.5px solid var(--gold); box-shadow:0 0 50px rgba(255,209,0,0.25);
+  text-align:center; animation:popIn .35s ease;
+}
+@keyframes popIn{ from{opacity:0; transform:scale(.85);} to{opacity:1; transform:scale(1);} }
+.popup.pivot{ border-color:var(--cyan); box-shadow:0 0 50px rgba(0,180,216,0.25); }
+.popup .big-emoji{ font-size:52px; margin-bottom:6px; }
+.popup h3{ margin:6px 0 10px; color:var(--gold); }
+.popup.pivot h3{ color:var(--cyan); }
+.popup p{ font-size:14px; line-height:1.5; color:var(--text-soft); }
+
+/* Confetti */
+.confetti-piece{
+  position:fixed; top:-10px; width:9px; height:14px; z-index:150; pointer-events:none;
+  animation: fall linear forwards;
+}
+@keyframes fall{ to{ transform:translateY(105vh) rotate(540deg); opacity:.9; } }
+
+/* Badge strip */
+.badge-strip{ display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+.badge{
+  display:flex; align-items:center; gap:6px; background:rgba(255,209,0,0.12);
+  border:1px solid var(--gold); border-radius:20px; padding:5px 12px; font-size:12.5px; color:var(--gold);
+}
+
+/* Certificate */
+#certificate{
+  background:linear-gradient(160deg,#fffdf5,#fff8e0);
+  color:#1b2b3a; border-radius:14px; padding:40px 34px;
+  border:10px solid var(--belize-blue);
+  outline:3px solid var(--gold); outline-offset:-16px;
+  text-align:center; position:relative;
+}
+#certificate .seal{
+  width:86px; height:86px; border-radius:50%; margin:0 auto 10px;
+  background:radial-gradient(circle at 35% 30%, var(--gold), #b8860b);
+  display:flex; align-items:center; justify-content:center; font-size:34px;
+  border:3px solid var(--belize-blue); box-shadow:0 4px 14px rgba(0,0,0,0.25);
+}
+#certificate h2{ color:var(--belize-blue); letter-spacing:1px; margin:4px 0 2px; font-size:22px;}
+#certificate .cert-name{ font-size:30px; font-weight:800; color:var(--crimson); margin:14px 0 6px; font-family:Georgia, serif;}
+#certificate .cert-line{ font-size:13.5px; color:#3a4a58; margin:2px 0; }
+#certificate .cert-metrics{
+  display:flex; justify-content:center; gap:26px; margin:20px 0; flex-wrap:wrap;
+}
+#certificate .metric b{ display:block; font-size:20px; color:var(--belize-blue); }
+#certificate .metric span{ font-size:11.5px; color:#5a6b78; text-transform:uppercase; letter-spacing:.6px; }
+#certificate .signature{ margin-top:26px; font-style:italic; color:#3a4a58; font-size:13px; border-top:1px solid #cbb; padding-top:8px; display:inline-block; }
+
+@media print{
+  body *{ visibility:hidden; }
+  #certificate, #certificate *{ visibility:visible; }
+  #certificate{ position:absolute; top:0; left:0; width:100%; }
+  #hud, .btn{ display:none !important; }
+}
+
+.small-note{ font-size:12px; color:#9fb6c6; margin-top:6px; }
+.hint-box{
+  background:rgba(0,180,216,0.1); border:1px solid var(--cyan); border-radius:10px;
+  padding:10px 12px; font-size:12.5px; margin-top:10px; display:none;
+}
+.hint-box.show{ display:block; }
+footer.credit{
+  text-align:center; margin-top:30px; color:#7f97a8; font-size:12px; letter-spacing:.3px;
+}
+</style>
+</head>
+<body>
+<canvas id="particle-canvas"></canvas>
+
+<div id="hud">
+  <div class="hud-title">🇧🇿 BELIZE CIVIC NEXUS</div>
+  <div class="hud-block">⏱ <b id="hud-timer">00:00</b></div>
+  <div id="gauge-wrap">
+    <div class="hud-block" style="display:block;">
+      <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+        <span>Civic / Transparency</span><b id="hud-score">0</b>
+      </div>
+      <div id="gauge-bar-bg"><div id="gauge-bar-fill"></div></div>
+    </div>
+  </div>
+  <div class="hud-block" id="hud-level">Level 0 / 4</div>
+  <button class="icon-btn" id="btn-audio-toggle">🔊 Sound: On</button>
+</div>
+
+<div class="app" id="app"></div>
+
+<footer class="credit">Belizean Studies — Good Governance Youth Curriculum &nbsp;•&nbsp; Created by Ms. Stefphoney Grinage</footer>
+
+<div id="overlay">
+  <div class="popup" id="popup-box">
+    <div class="big-emoji" id="popup-emoji">🎉</div>
+    <h3 id="popup-title">Great job!</h3>
+    <p id="popup-text">Details here.</p>
+    <button class="btn" id="popup-close" style="margin-top:14px;">Continue</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   BELIZE CIVIC NEXUS — Good Governance AR/VR Quest
+   Single-file educational game. Belizean Studies.
+   Created by Ms. Stefphoney Grinage.
+   ========================================================= */
+
+/* ---------- STATE ---------- */
+const state = {
+  name: "",
+  avatar: null,
+  level: 0,
+  score: 0,
+  badges: [],
+  startTime: null,
+  endTime: null,
+  timerInterval: null,
+  soundOn: true,
+  l1: { placed: 0, selectedChip: null, wrong: 0 },
+  l2: { idx: 0, empowerment:50, environment:50, economy:50, correct:0 },
+  l3: { idx: 0, correct:0 },
+  l4: { planks: [], qIdx: 0, correct:0 }
+};
+
+const AVATARS = [
+  { id:'alyssa', emoji:'🧑🏾‍💼', name:'Alyssa', role:'Youth Ambassador' },
+  { id:'marcus', emoji:'🧑🏾‍💻', name:'Marcus', role:'Civic Tech Pioneer' },
+  { id:'kendra', emoji:'🧑🏾‍🔬', name:'Kendra', role:'Eco-Guardian' },
+];
+
+/* ---------- AUDIO ---------- */
+let actx = null, ambientNodes = null;
+function ensureAudio(){
+  if(!actx){
+    try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; }
+  }
+  if(actx && actx.state === 'suspended') actx.resume();
+}
+function startAmbient(){
+  if(!state.soundOn || !actx) return;
+  stopAmbient();
+  const notes = [261.63, 329.63, 392.00, 440.00];
+  let step = 0;
+  const gainMaster = actx.createGain();
+  gainMaster.gain.value = 0.05;
+  gainMaster.connect(actx.destination);
+  const id = setInterval(()=>{
+    if(!state.soundOn) return;
+    const freq = notes[step % notes.length];
+    step++;
+    const o = actx.createOscillator();
+    const g = actx.createGain();
+    o.type = 'sine';
+    o.frequency.value = freq;
+    g.gain.value = 0.0001;
+    o.connect(g); g.connect(gainMaster);
+    const t = actx.currentTime;
+    g.gain.linearRampToValueAtTime(0.35, t+0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+0.9);
+    o.start(t); o.stop(t+1);
+  }, 1400);
+  ambientNodes = { id, gainMaster };
+}
+function stopAmbient(){
+  if(ambientNodes){ clearInterval(ambientNodes.id); try{ambientNodes.gainMaster.disconnect();}catch(e){} ambientNodes=null; }
+}
+function sfx(type){
+  if(!state.soundOn || !actx) return;
+  const t = actx.currentTime;
+  function tone(freq, dur, delay, wave, vol){
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = wave||'sine'; o.frequency.value = freq;
+    o.connect(g); g.connect(actx.destination);
+    g.gain.setValueAtTime(0.0001, t+delay);
+    g.gain.linearRampToValueAtTime(vol||0.25, t+delay+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+delay+dur);
+    o.start(t+delay); o.stop(t+delay+dur+0.05);
+  }
+  if(type==='correct'){ tone(523,0.18,0); tone(784,0.22,0.12); }
+  else if(type==='wrong'){ tone(220,0.25,0,'sawtooth',0.15); }
+  else if(type==='click'){ tone(660,0.08,0,'square',0.08); }
+  else if(type==='unlock'){ tone(392,0.15,0); tone(523,0.15,0.1); tone(659,0.2,0.2); }
+  else if(type==='victory'){ tone(523,0.2,0); tone(659,0.2,0.15); tone(784,0.2,0.3); tone(1046,0.35,0.45); }
+}
+function toggleSound(){
+  state.soundOn = !state.soundOn;
+  document.getElementById('btn-audio-toggle').textContent = state.soundOn ? '🔊 Sound: On' : '🔇 Sound: Off';
+  if(state.soundOn){ ensureAudio(); startAmbient(); } else { stopAmbient(); speechSynthesis.cancel(); }
+}
+
+/* ---------- SPEECH (VOICEOVER) ---------- */
+function speak(text){
+  if(!state.soundOn) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.98; u.pitch = 1.02; u.volume = 0.9;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ---------- PARTICLES (ambient AR/VR background) ---------- */
+(function particles(){
+  const canvas = document.getElementById('particle-canvas');
+  const ctx = canvas.getContext('2d');
+  let w,h,pts=[];
+  function resize(){ w=canvas.width=window.innerWidth; h=canvas.height=window.innerHeight; }
+  window.addEventListener('resize', resize); resize();
+  for(let i=0;i<50;i++){
+    pts.push({x:Math.random()*w, y:Math.random()*h, r:Math.random()*1.8+0.6,
+      vy:Math.random()*0.25+0.05, hue: Math.random()>0.5 ? '0,180,216' : '255,209,0', a:Math.random()*0.5+0.2});
+  }
+  function loop(){
+    ctx.clearRect(0,0,w,h);
+    pts.forEach(p=>{
+      p.y -= p.vy;
+      if(p.y < -5){ p.y = h+5; p.x = Math.random()*w; }
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(${p.hue},${p.a})`;
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fill();
+    });
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+/* ---------- CONFETTI ---------- */
+function confettiBurst(){
+  const colors = ['#ce1126','#ffd100','#008751','#00b4d8','#ffffff'];
+  for(let i=0;i<38;i++){
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left = Math.random()*100+'vw';
+    el.style.background = colors[Math.floor(Math.random()*colors.length)];
+    el.style.animationDuration = (1.6+Math.random()*1.4)+'s';
+    el.style.opacity = 0.9;
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 3200);
+  }
+}
+
+/* ---------- POPUPS ---------- */
+function showPopup({emoji, title, text, pivot, onClose}){
+  const overlay = document.getElementById('overlay');
+  const box = document.getElementById('popup-box');
+  box.classList.toggle('pivot', !!pivot);
+  document.getElementById('popup-emoji').textContent = emoji;
+  document.getElementById('popup-title').textContent = title;
+  document.getElementById('popup-text').textContent = text;
+  overlay.classList.add('show');
+  speak(title + '. ' + text);
+  const closeBtn = document.getElementById('popup-close');
+  closeBtn.onclick = ()=>{ overlay.classList.remove('show'); if(onClose) onClose(); };
+}
+function celebrate(title, text, points){
+  points = points||10;
+  state.score = Math.min(100, state.score + points);
+  updateHud();
+  sfx('correct');
+  confettiBurst();
+  showPopup({emoji:'🎉', title, text});
+}
+function pivot(title, text){
+  sfx('wrong');
+  showPopup({emoji:'🧭', title:'Learning Pivot: '+title, text, pivot:true});
+}
+function awardBadge(name){
+  if(!state.badges.includes(name)){
+    state.badges.push(name);
+    sfx('unlock');
+  }
+}
+
+/* ---------- TIMER / HUD ---------- */
+function updateHud(){
+  document.getElementById('hud-score').textContent = state.score;
+  document.getElementById('gauge-bar-fill').style.width = state.score+'%';
+  document.getElementById('hud-level').textContent = 'Level '+Math.max(state.level,0)+' / 4';
+}
+function startTimer(){
+  state.startTime = Date.now();
+  clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(()=>{
+    const s = Math.floor((Date.now()-state.startTime)/1000);
+    const mm = String(Math.floor(s/60)).padStart(2,'0');
+    const ss = String(s%60).padStart(2,'0');
+    document.getElementById('hud-timer').textContent = mm+':'+ss;
+  }, 500);
+}
+function stopTimer(){
+  state.endTime = Date.now();
+  clearInterval(state.timerInterval);
+}
+function elapsedString(){
+  const s = Math.floor((state.endTime-state.startTime)/1000);
+  const m = Math.floor(s/60), sec = s%60;
+  return m+' minute'+(m===1?'':'s')+' and '+sec+' second'+(sec===1?'':'s');
+}
+
+document.getElementById('btn-audio-toggle').addEventListener('click', toggleSound);
+document.addEventListener('click', ensureAudio, { once:true });
+
+/* ---------- APP ROOT ---------- */
+const app = document.getElementById('app');
+
+/* ================= SCREEN: WELCOME ================= */
+function screenWelcome(){
+  state.level = 0; updateHud();
+  app.innerHTML = `
+    <div class="panel" style="text-align:center;">
+      <span class="eyebrow">Good Governance Youth Curriculum</span>
+      <h1 class="title">Belize Civic Nexus</h1>
+      <h2 class="subtitle">An AR/VR Quest for Tomorrow's Leaders</h2>
+      <p class="lede">Step into an augmented Belize — from Belmopan's Civic Plaza to the
+      Great Blue Hole and the National Assembly Chamber — and prove you have what it
+      takes to lead with transparency, accountability, and courage. Four levels.
+      One mission: build a better Belize.</p>
+      <div style="max-width:360px;margin:22px auto 8px;">
+        <input type="text" id="input-name" placeholder="Enter your full name" maxlength="40" />
+      </div>
+      <p class="small-note">Grade 12 / Form Four • Belizean Studies</p>
+      <button class="btn" id="btn-start" style="margin-top:16px;" disabled>Begin Quest →</button>
+    </div>
+    <div class="panel">
+      <h2 class="subtitle" style="color:var(--cyan);">🏛 What You'll Explore</h2>
+      <p class="lede">Governance principles, the Sustainable Development Goals, anti-corruption
+      and media literacy, and participatory civic action — mapped to real Belizean landmarks:
+      the National Assembly Building, Xunantunich, the Great Blue Hole, Baron Bliss Lighthouse,
+      the Mahogany Tree, the Toucan, and Caracol. You'll hear wisdom echoed from
+      Rt. Hon. George Cadle Price, Madam Gwendolyn Lizarraga, Philip Goldson, and Julian Cho
+      along the way.</p>
+    </div>
+  `;
+  const input = document.getElementById('input-name');
+  const btn = document.getElementById('btn-start');
+  input.addEventListener('input', ()=>{ btn.disabled = input.value.trim().length < 2; });
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter' && !btn.disabled) btn.click(); });
+  btn.addEventListener('click', ()=>{
+    state.name = input.value.trim();
+    ensureAudio(); startAmbient();
+    sfx('click');
+    screenAvatar();
+  });
+}
+
+/* ================= SCREEN: AVATAR SELECT ================= */
+function screenAvatar(){
+  app.innerHTML = `
+    <div class="panel" style="text-align:center;">
+      <span class="eyebrow">Step 2 of 2</span>
+      <h1 class="title">Welcome, ${state.name.split(' ')[0]}!</h1>
+      <p class="lede">Choose your Belizean Youth Avatar Guide — they'll walk beside you
+      through every level.</p>
+      <div class="avatar-grid">
+        ${AVATARS.map(a=>`
+          <div class="avatar-card" data-id="${a.id}">
+            <span class="avatar-emoji">${a.emoji}</span>
+            <div class="avatar-name">${a.name}</div>
+            <div class="avatar-role">${a.role}</div>
+          </div>`).join('')}
+      </div>
+      <button class="btn" id="btn-continue" disabled>Enter Belmopan Civic Plaza →</button>
+    </div>
+  `;
+  document.querySelectorAll('.avatar-card').forEach(card=>{
+    card.addEventListener('click', ()=>{
+      document.querySelectorAll('.avatar-card').forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+      state.avatar = AVATARS.find(a=>a.id===card.dataset.id);
+      document.getElementById('btn-continue').disabled = false;
+      sfx('click');
+    });
+  });
+  document.getElementById('btn-continue').addEventListener('click', ()=>{
+    startTimer();
+    speak(`Welcome ${state.name.split(' ')[0]}! I'm ${state.avatar.name}, your ${state.avatar.role}. Let's begin the quest for good governance in Belize.`);
+    screenLevel1();
+  });
+}
+
+function renderLevelDots(){
+  return `<div class="level-dots">
+    ${[1,2,3,4].map(n=>`<div class="level-dot ${state.level===n?'active':(state.level>n?'done':'')}">${state.level>n?'✓':n}</div>`).join('')}
+  </div>`;
+}
+
+function firstName(){ return state.name.split(' ')[0]; }
+
+/* ================= LEVEL 1: FOUNDATIONS OF GOVERNANCE ================= */
+const L1_ITEMS = [
+  { id:1, text:"Belmopan City Council votes on the annual municipal budget", bin:"state" },
+  { id:2, text:"A local NGO organizes a clean-water advocacy march", bin:"civil" },
+  { id:3, text:"A youth-owned tech startup launches a business incubator", bin:"private" },
+  { id:4, text:"The Ministry of Education reforms the national curriculum", bin:"state" },
+  { id:5, text:"A church group runs a food-security outreach programme", bin:"civil" },
+  { id:6, text:"A cacao co-operative negotiates fair-trade export contracts", bin:"private" },
+  { id:7, text:"The Elections and Boundaries Department certifies a national vote", bin:"state" },
+  { id:8, text:"A youth pressure group petitions for climate action", bin:"civil" },
+];
+const L1_BINS = [
+  { id:"state", label:"🏛 State" },
+  { id:"civil", label:"🤝 Civil Society" },
+  { id:"private", label:"💼 Private Sector" },
+];
+
+function screenLevel1(){
+  state.level = 1; state.l1 = { placed:0, selectedChip:null, wrong:0 };
+  updateHud();
+  app.innerHTML = `
+    ${renderLevelDots()}
+    <div class="panel">
+      <span class="eyebrow">Level 1 • Belmopan Civic Plaza</span>
+      <h1 class="title">The Foundations of Governance</h1>
+      <p class="lede">Holographic nodes are appearing over the Civic Plaza, ${firstName()}.
+      Tap a scenario, then tap the sector where it belongs — State, Civil Society,
+      or Private Sector. Belize's governance rests on the balance between all three.</p>
+      <div class="chip-row" id="l1-chips">
+        ${L1_ITEMS.map(it=>`<div class="chip" data-id="${it.id}">${it.text}</div>`).join('')}
+      </div>
+      <div class="bin-row" id="l1-bins">
+        ${L1_BINS.map(b=>`<div class="bin" data-bin="${b.id}"><h4>${b.label}</h4><div class="placed-holder"></div></div>`).join('')}
+      </div>
+      <div class="hint-box" id="l1-hint">💡 Hint: Ask who is acting — an elected/government body, an independent community group, or a business? That answers the sector.</div>
+    </div>
+  `;
+  speak(`Welcome to Belmopan Civic Plaza. Help me sort each civic action into the correct sector: State, Civil Society, or Private Sector.`);
+
+  document.querySelectorAll('#l1-chips .chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      if(chip.classList.contains('placed')) return;
+      document.querySelectorAll('#l1-chips .chip').forEach(c=>c.classList.remove('selected'));
+      chip.classList.add('selected');
+      state.l1.selectedChip = chip;
+      sfx('click');
+    });
+  });
+  document.querySelectorAll('#l1-bins .bin').forEach(bin=>{
+    bin.addEventListener('click', ()=>{
+      const chip = state.l1.selectedChip;
+      if(!chip) return;
+      const item = L1_ITEMS.find(i=>String(i.id)===chip.dataset.id);
+      if(item.bin === bin.dataset.bin){
+        chip.classList.add('placed');
+        chip.classList.remove('selected');
+        const holder = bin.querySelector('.placed-holder');
+        const tag = document.createElement('div');
+        tag.className = 'placed-item';
+        tag.textContent = '✓ ' + item.text;
+        holder.appendChild(tag);
+        bin.classList.add('flash');
+        setTimeout(()=>bin.classList.remove('flash'), 500);
+        state.l1.placed++;
+        state.l1.selectedChip = null;
+        sfx('correct');
+        state.score = Math.min(100, state.score+3);
+        updateHud();
+        if(state.l1.placed === L1_ITEMS.length){
+          awardBadge('Foundations Analyst 🏛');
+          setTimeout(()=>{
+            celebrate('Civic Plaza Cleared!', `Outstanding analysis, ${firstName()}! You correctly mapped every actor shaping governance in Belize. Level 2 awaits at the Great Blue Hole.`, 12);
+            document.getElementById('popup-close').addEventListener('click', screenLevel2, { once:true });
+          }, 250);
+        }
+      } else {
+        state.l1.wrong++;
+        document.getElementById('l1-hint').classList.add('show');
+        pivot('Not quite that sector', `"${item.text}" fits a different sector. Think about who initiated the action, then try again.`);
+      }
+    });
+  });
+}
+
+/* ================= LEVEL 2: YOUTH RIGHTS, EDUCATION & SUSTAINABILITY ================= */
+const L2_POLICIES = [
+  {
+    prompt: "The Great Blue Hole draws tourists worldwide, but an offshore drilling proposal promises quick revenue.",
+    optA: { text:"Champion sustainable eco-tourism and reef protection", d:{empowerment:5, environment:16, economy:2}, best:true },
+    optB: { text:"Approve offshore oil exploration for fast revenue", d:{empowerment:-4, environment:-18, economy:8}, best:false },
+  },
+  {
+    prompt: "Youth unemployment is rising in rural districts.",
+    optA: { text:"Fund a youth tech-incubator and entrepreneurship grant fund", d:{empowerment:15, environment:2, economy:6}, best:true },
+    optB: { text:"Offer short-term unskilled labour contracts only", d:{empowerment:-6, environment:0, economy:4}, best:false },
+  },
+  {
+    prompt: "Many students feel civics class doesn't reflect real Belizean issues.",
+    optA: { text:"Reform curriculum to include hands-on civic action projects", d:{empowerment:14, environment:1, economy:1}, best:true },
+    optB: { text:"Keep the traditional lecture-only format", d:{empowerment:-8, environment:0, economy:0}, best:false },
+  },
+  {
+    prompt: "Mangrove clearing near the coast is accelerating for new resorts.",
+    optA: { text:"Enforce mangrove protection zones with community rangers", d:{empowerment:4, environment:15, economy:0}, best:true },
+    optB: { text:"Allow rapid clearing to fast-track hotel construction", d:{empowerment:-2, environment:-16, economy:9}, best:false },
+  },
+  {
+    prompt: "A youth apathy survey shows low voter turnout among first-time voters.",
+    optA: { text:"Launch a National Youth Civic Engagement campaign", d:{empowerment:16, environment:0, economy:1}, best:true },
+    optB: { text:"Leave outreach to existing political parties only", d:{empowerment:-9, environment:0, economy:0}, best:false },
+  },
+];
+
+function gaugeColor(v){
+  if(v>=65) return 'var(--emerald)';
+  if(v>=35) return 'var(--gold)';
+  return 'var(--crimson)';
+}
+function renderGauges(){
+  const g = state.l2;
+  return `
+    <div class="gauge-row">
+      <div class="gauge"><div class="label"><span>🌟 Youth Empowerment</span><b>${g.empowerment}%</b></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${g.empowerment}%; background:${gaugeColor(g.empowerment)}"></div></div></div>
+      <div class="gauge"><div class="label"><span>🌱 Environmental Health</span><b>${g.environment}%</b></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${g.environment}%; background:${gaugeColor(g.environment)}"></div></div></div>
+      <div class="gauge"><div class="label"><span>💰 Economic Stability</span><b>${g.economy}%</b></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${g.economy}%; background:${gaugeColor(g.economy)}"></div></div></div>
+    </div>`;
+}
+
+function screenLevel2(){
+  state.level = 2; state.l2 = { idx:0, empowerment:50, environment:50, economy:50, correct:0 };
+  updateHud();
+  speak(`Level two. Welcome to the Great Blue Hole Eco Lab. As Youth Cabinet Minister, balance empowerment, environment, and economy with every decision.`);
+  renderLevel2Card();
+}
+
+function renderLevel2Card(){
+  const g = state.l2;
+  if(g.idx >= L2_POLICIES.length){
+    awardBadge('Policy Balancer 🌊');
+    const balanced = (g.empowerment>=55 && g.environment>=55 && g.economy>=45);
+    setTimeout(()=>{
+      celebrate('Eco-Lab Complete!', balanced
+        ? `Superb balance, ${firstName()}! Your policies protected Belize's people, planet, and prosperity together.`
+        : `Level complete, ${firstName()}! Some gauges dipped low — real governance means weighing every trade-off.`, 15);
+      document.getElementById('popup-close').addEventListener('click', screenLevel3, { once:true });
+    }, 250);
+    return;
+  }
+  const p = L2_POLICIES[g.idx];
+  app.innerHTML = `
+    ${renderLevelDots()}
+    <div class="panel">
+      <span class="eyebrow">Level 2 • Great Blue Hole Eco-Lab</span>
+      <h1 class="title">Youth Rights, Education &amp; Sustainability</h1>
+      <p class="lede">Decision ${g.idx+1} of ${L2_POLICIES.length} — balance the gauges as you steer Belize's future.</p>
+      ${renderGauges()}
+      <div class="policy-card">
+        <p class="lede"><b>${p.prompt}</b></p>
+        <div class="policy-options">
+          <div class="policy-opt" data-opt="A">${p.optA.text}</div>
+          <div class="policy-opt" data-opt="B">${p.optB.text}</div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.querySelectorAll('.policy-opt').forEach(opt=>{
+    opt.addEventListener('click', ()=>{
+      const choice = opt.dataset.opt === 'A' ? p.optA : p.optB;
+      g.empowerment = Math.max(0, Math.min(100, g.empowerment + choice.d.empowerment));
+      g.environment = Math.max(0, Math.min(100, g.environment + choice.d.environment));
+      g.economy = Math.max(0, Math.min(100, g.economy + choice.d.economy));
+      g.idx++;
+      if(choice.best){
+        g.correct++;
+        sfx('correct');
+        state.score = Math.min(100, state.score+4);
+        showPopup({ emoji:'📈', title:'Strong Policy Move', text:'Your gauges reflect thoughtful, sustainable leadership.', onClose: renderLevel2Card });
+      } else {
+        sfx('wrong');
+        showPopup({ emoji:'🧭', title:'Learning Pivot: Trade-off Noted', text:'That choice traded long-term wellbeing for a short-term gain. Watch how the gauges shifted.', pivot:true, onClose: renderLevel2Card });
+      }
+      updateHud();
+    });
+  });
+}
+
+/* ================= LEVEL 3: COMBATING CORRUPTION & MEDIA LITERACY ================= */
+const L3_ITEMS = [
+  { headline:"\"Government Secretly Cancels All Elections\" — shared by an anonymous account with no linked sources.", verdict:"fake",
+    why:"No credible outlet, official source, or evidence — a classic disinformation red flag." },
+  { headline:"Belize's Auditor General publishes the annual public accounts report, as required by law.", verdict:"real",
+    why:"Official, routine, and verifiable through a named government office." },
+  { headline:"\"Minister Secretly Owns Company Awarded Government Contract\" — reported with leaked procurement documents and an on-record response request.", verdict:"real",
+    why:"Backed by documents and standard journalistic practice of seeking comment." },
+  { headline:"\"Miracle Cure Discovered by Local Politician, Doctors Furious\" — clickbait blog, no author listed.", verdict:"fake",
+    why:"Sensational claims, no author or evidence — check the source before sharing." },
+];
+const L3_SCENARIOS = [
+  { text:"A procurement officer awards a road contract to a relative's company without an open bid.", options:[
+      "Report it through the Anti-Corruption Reporting channel and request an independent review",
+      "Say nothing since it's a family matter",
+      "Post about it anonymously on social media only" ], correct:0,
+    why:"Formal reporting protects whistleblowers and triggers proper investigation under Belizean law." },
+  { text:"A civil servant is offered cash to fast-track a permit application.", options:[
+      "Accept quietly to help the applicant",
+      "Refuse, document the offer, and report it to the appropriate authority",
+      "Ignore it and hope it doesn't happen again" ], correct:1,
+    why:"Refusing and documenting protects both the officer and the integrity of the process." },
+];
+
+function screenLevel3(){
+  state.level = 3; state.l3 = { idx:0, correct:0, taskBIdx:0 };
+  updateHud();
+  speak(`Level three. Welcome to the Digital Watchdog Hub. Sort real reporting from disinformation, then respond to anti corruption scenarios.`);
+  renderLevel3Headline();
+}
+
+function renderLevel3Headline(){
+  const s = state.l3;
+  if(s.idx >= L3_ITEMS.length){ renderLevel3ScenarioIntro(); return; }
+  const item = L3_ITEMS[s.idx];
+  app.innerHTML = `
+    ${renderLevelDots()}
+    <div class="panel">
+      <span class="eyebrow">Level 3 • Digital Watchdog Hub — Task A</span>
+      <h1 class="title">Combating Corruption &amp; Media Literacy</h1>
+      <p class="lede">Headline ${s.idx+1} of ${L3_ITEMS.length}: is this verified reporting or disinformation, ${firstName()}?</p>
+      <div class="headline-card">
+        <p class="lede">"${item.headline}"</p>
+        <div class="verdict-row">
+          <div class="verdict-btn real" data-v="real">✅ Verified</div>
+          <div class="verdict-btn fake" data-v="fake">🚫 Disinformation</div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.querySelectorAll('.verdict-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const correct = btn.dataset.v === item.verdict;
+      s.idx++;
+      if(correct){
+        s.correct++;
+        state.score = Math.min(100, state.score+4);
+        updateHud();
+        showPopup({ emoji:'🔍', title:'Sharp Eye!', text:item.why, onClose: renderLevel3Headline });
+        sfx('correct');
+      } else {
+        showPopup({ emoji:'🧭', title:'Learning Pivot', text:item.why, pivot:true, onClose: renderLevel3Headline });
+        sfx('wrong');
+      }
+    });
+  });
+}
+
+function renderLevel3ScenarioIntro(){
+  state.l3.taskBIdx = 0;
+  renderLevel3Scenario();
+}
+function renderLevel3Scenario(){
+  const idx = state.l3.taskBIdx;
+  if(idx >= L3_SCENARIOS.length){
+    awardBadge('Watchdog Analyst 🔦');
+    setTimeout(()=>{
+      celebrate('Watchdog Hub Secured!', `Excellent instincts, ${firstName()}! Media literacy and ethical courage are core to good governance. On to the National Transparency Conference.`, 15);
+      document.getElementById('popup-close').addEventListener('click', screenLevel4, { once:true });
+    }, 250);
+    return;
+  }
+  const sc = L3_SCENARIOS[idx];
+  app.innerHTML = `
+    ${renderLevelDots()}
+    <div class="panel">
+      <span class="eyebrow">Level 3 • Digital Watchdog Hub — Task B</span>
+      <h1 class="title">Anti-Corruption Reporting Simulator</h1>
+      <p class="lede">Scenario ${idx+1} of ${L3_SCENARIOS.length}: ${sc.text}</p>
+      <div class="chip-row" style="flex-direction:column; align-items:stretch;">
+        ${sc.options.map((o,i)=>`<div class="verdict-btn" data-i="${i}" style="text-align:left; margin-bottom:8px;">${o}</div>`).join('')}
+      </div>
+    </div>
+  `;
+  document.querySelectorAll('[data-i]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const i = Number(el.dataset.i);
+      const correct = i === sc.correct;
+      state.l3.taskBIdx++;
+      if(correct){
+        state.l3.correct++;
+        state.score = Math.min(100, state.score+5);
+        updateHud();
+        showPopup({ emoji:'⚖️', title:'Right Call!', text:sc.why, onClose: renderLevel3Scenario });
+        sfx('correct');
+      } else {
+        showPopup({ emoji:'🧭', title:'Learning Pivot', text:sc.why, pivot:true, onClose: renderLevel3Scenario });
+        sfx('wrong');
+      }
+    });
+  });
+}
+
+/* ================= LEVEL 4: CIVIC ACTION & CAPSTONE ================= */
+const L4_PLANKS = [
+  { id:'p1', text:"Establish a Youth Transparency Ambassador in every district" },
+  { id:'p2', text:"Create a public online dashboard for municipal budgets" },
+  { id:'p3', text:"Launch quarterly public consultation town halls" },
+  { id:'p4', text:"Reserve seats for youth on district development councils" },
+  { id:'p5', text:"Adopt a single-topic slogan with no concrete follow-through" },
+];
+const L4_QUESTIONS = [
+  { asker:"🎙 Local Mayor", q:"How will young people actually be heard, not just invited?", options:[
+      "Give youth voting seats on real decision-making councils", "Just add a suggestion box in the lobby"], correct:0 },
+  { asker:"🎙 Youth Group Leader", q:"How do we make sure budgets are honestly reported?", options:[
+      "Publish a public, updated budget dashboard", "Trust officials to report privately once a year"], correct:0 },
+  { asker:"🎙 Business Chamber Head", q:"How does this plan support economic growth alongside transparency?", options:[
+      "Pair open procurement data with incentives for local youth enterprise", "Ignore business input entirely"], correct:0 },
+];
+
+function screenLevel4(){
+  state.level = 4; state.l4 = { planks:[], qIdx:0, correct:0 };
+  updateHud();
+  speak(`Final level. Welcome to the National Transparency Conference. Draft your Youth Governance Improvement Plan and field questions from real stakeholders.`);
+  renderLevel4Plan();
+}
+
+function renderLevel4Plan(){
+  app.innerHTML = `
+    ${renderLevelDots()}
+    <div class="panel">
+      <span class="eyebrow">Level 4 • National Assembly Chamber</span>
+      <h1 class="title">Civic Action &amp; Capstone</h1>
+      <p class="lede">${firstName()}, select three planks for your <b>Youth Governance Improvement Plan</b>.
+      Choose the strongest, most concrete commitments.</p>
+      <div class="plank-list">
+        ${L4_PLANKS.map(p=>`
+          <label><input type="checkbox" data-id="${p.id}"> <span>${p.text}</span></label>
+        `).join('')}
+      </div>
+      <button class="btn" id="btn-submit-plan" disabled>Present Plan →</button>
+    </div>
+  `;
+  const boxes = document.querySelectorAll('.plank-list input');
+  const submitBtn = document.getElementById('btn-submit-plan');
+  boxes.forEach(b=>b.addEventListener('change', ()=>{
+    const checked = Array.from(boxes).filter(x=>x.checked);
+    if(checked.length > 3){ b.checked = false; }
+    submitBtn.disabled = document.querySelectorAll('.plank-list input:checked').length !== 3;
+  }));
+  submitBtn.addEventListener('click', ()=>{
+    state.l4.planks = Array.from(document.querySelectorAll('.plank-list input:checked')).map(b=>b.dataset.id);
+    const strong = state.l4.planks.filter(id=>id!=='p5').length;
+    state.score = Math.min(100, state.score + strong*3);
+    updateHud();
+    sfx('unlock');
+    screenLevel4QA();
+  });
+}
+
+function screenLevel4QA(){
+  renderLevel4Question();
+}
+function renderLevel4Question(){
+  const s = state.l4;
+  if(s.qIdx >= L4_QUESTIONS.length){ finishGame(); return; }
+  const q = L4_QUESTIONS[s.qIdx];
+  app.innerHTML = `
+    ${renderLevelDots()}
+    <div class="panel">
+      <span class="eyebrow">Level 4 • Live Stakeholder Q&amp;A</span>
+      <h1 class="title">National Transparency Conference</h1>
+      <div class="stakeholder-q">
+        <p class="lede"><b>${q.asker} asks:</b> "${q.q}"</p>
+      </div>
+      <div class="chip-row" style="flex-direction:column; align-items:stretch;">
+        ${q.options.map((o,i)=>`<div class="verdict-btn" data-i="${i}" style="text-align:left;">${o}</div>`).join('')}
+      </div>
+    </div>
+  `;
+  document.querySelectorAll('[data-i]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const i = Number(el.dataset.i);
+      const correct = i === q.correct;
+      s.qIdx++;
+      if(correct){
+        s.correct++;
+        state.score = Math.min(100, state.score+6);
+        updateHud();
+        sfx('correct');
+        showPopup({ emoji:'🗣️', title:'The Chamber Applauds!', text:'A clear, actionable answer builds real public trust.', onClose: renderLevel4Question });
+      } else {
+        sfx('wrong');
+        showPopup({ emoji:'🧭', title:'Learning Pivot', text:'Strong governance answers give people a concrete, verifiable commitment.', pivot:true, onClose: renderLevel4Question });
+      }
+    });
+  });
+}
+
+/* ================= FINISH: CERTIFICATE ================= */
+function finishGame(){
+  state.level = 5;
+  stopTimer();
+  awardBadge('Transparency Ambassador 🏆');
+  sfx('victory');
+  confettiBurst();
+  setTimeout(confettiBurst, 400);
+  screenCertificate();
+}
+
+function screenCertificate(){
+  const dateStr = new Date().toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+  app.innerHTML = `
+    <div class="panel" style="text-align:center;">
+      <span class="eyebrow">Quest Complete</span>
+      <h1 class="title">Congratulations, ${firstName()}! 🎊</h1>
+      <p class="lede">You've completed the full Belize Civic Nexus quest — from Belmopan's
+      Civic Plaza to the National Assembly Chamber. Your certificate is ready below.</p>
+    </div>
+    <div id="certificate">
+      <div class="seal">🇧🇿</div>
+      <h2>National Youth Transparency &amp; Good Governance Certificate</h2>
+      <p class="cert-line">This certifies that</p>
+      <div class="cert-name">${state.name}</div>
+      <p class="cert-line">has successfully completed the <b>Belizean Studies</b> Good Governance Youth Quest</p>
+      <p class="cert-line">Course Created by Ms. Stefphoney Grinage</p>
+      <div class="cert-metrics">
+        <div class="metric"><b>${elapsedString()}</b><span>Completion Time</span></div>
+        <div class="metric"><b>${state.score}</b><span>Civic Leadership Score</span></div>
+        <div class="metric"><b>${state.badges.length}</b><span>Badges Earned</span></div>
+      </div>
+      <div class="badge-strip" style="justify-content:center;">
+        ${state.badges.map(b=>`<span class="badge">🏅 ${b}</span>`).join('')}
+      </div>
+      <div class="signature">Digitally issued • ${dateStr}<br>Belize Civic Nexus — Good Governance Youth Curriculum</div>
+    </div>
+    <div style="text-align:center; margin-top:20px;">
+      <button class="btn" id="btn-print">🖨 Print / Save as PDF</button>
+      <button class="btn secondary" id="btn-restart" style="margin-left:10px;">Play Again</button>
+    </div>
+  `;
+  speak(`Congratulations ${firstName()}! You have completed your Belizean Studies good governance quest with a civic leadership score of ${state.score} in ${elapsedString()}. Your certificate is ready.`);
+  document.getElementById('btn-print').addEventListener('click', ()=>window.print());
+  document.getElementById('btn-restart').addEventListener('click', ()=>{
+    state.score = 0; state.badges = [];
+    screenWelcome();
+  });
+}
+
+/* ---------- BOOT ---------- */
+screenWelcome();
+</script>
+</body>
+</html>
